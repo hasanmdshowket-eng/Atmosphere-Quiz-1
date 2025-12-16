@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 7 Science: Atmosphere Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #f4f1ea; /* Paper color */
+            color: #1a1a1a;
+        }
+        .paper-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06), 0 0 20px rgba(0,0,0,0.05);
+        }
+        .question-box {
+            transition: all 0.2s ease;
+            background-color: #fff;
+        }
+        .question-box:hover {
+            background-color: #fcfbf9;
+            border-color: #1e3a8a;
+        }
+        input[type="radio"] {
+            accent-color: #1e3a8a;
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+        .timer-sticky {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            backdrop-filter: blur(8px);
+            background-color: rgba(244, 241, 234, 0.95);
+            border-bottom: 2px solid #8b0000;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 1rem 0;
+            font-size: 0.95rem;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f3f4f6;
+            font-weight: bold;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .print-only { display: none; }
+        @media print {
+            .no-print { display: none; }
+            .print-only { display: block; }
+            body { background-color: white; }
+            .timer-sticky { display: none; }
+            #submitModal { display: none !important; }
+        }
+        /* Modal Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-content {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative">
+
+    <!-- SUBMISSION MODAL (Hidden by default) -->
+    <div id="submitModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-[60] backdrop-blur-sm">
+        <div class="modal-content bg-white p-8 rounded-lg shadow-2xl max-w-md w-full mx-4 border-t-8 border-blue-900">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Submit Assessment?</h3>
+            <p class="text-gray-600 mb-8 text-lg">You cannot change your answers after submitting. Are you ready to see your grade?</p>
+            <div class="flex justify-end space-x-4">
+                <button onclick="closeSubmitModal()" class="px-6 py-3 rounded text-gray-600 font-bold hover:bg-gray-100 transition border border-gray-300">
+                    Go Back
+                </button>
+                <button onclick="finalizeSubmission()" class="px-6 py-3 rounded bg-blue-900 text-white font-bold hover:bg-blue-800 shadow-lg transition transform hover:-translate-y-1">
+                    Yes, Submit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP CONTAINER -->
+    <div id="app" class="max-w-4xl mx-auto pb-20">
+
+        <!-- INTRO SCREEN -->
+        <div id="introScreen" class="min-h-screen flex flex-col justify-center items-center p-6 text-center">
+            <div class="bg-white p-10 rounded-lg paper-shadow max-w-2xl border-t-8 border-blue-900 w-full">
+                <h1 class="text-4xl font-bold mb-2 text-blue-900">Grade 7 Science: Atmosphere</h1>
+                <h2 class="text-xl italic text-gray-600 mb-8">Part 1 of 3 • Periodic Assessment</h2>
+                
+                <div class="text-left bg-blue-50 p-6 rounded border border-blue-200 mb-8">
+                    <h3 class="font-bold border-b border-blue-200 pb-2 mb-4 text-lg">Instructions:</h3>
+                    <ul class="list-disc pl-5 space-y-2 text-lg">
+                        <li><strong>Duration:</strong> 40 Minutes.</li>
+                        <li><strong>Format:</strong> 
+                            <ul class="pl-5 list-square text-base text-gray-700">
+                                <li>Section 1: 25 Multiple Choice Questions (25 Marks)</li>
+                                <li>Section 2: 10 Open-Ended Questions (30 Marks)</li>
+                            </ul>
+                        </li>
+                        <li><strong>Total Marks:</strong> 55</li>
+                        <li><strong>Automatic Submission:</strong> The paper will submit automatically when the timer reaches 00:00.</li>
+                    </ul>
+                </div>
+
+                <!-- Validation Error Message -->
+                <div id="validationError" class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 text-left rounded shadow-sm" role="alert">
+                    <p class="font-bold"><i class="fas fa-exclamation-triangle mr-2"></i> Missing Information</p>
+                    <p>Please enter your Student Name to begin the exam.</p>
+                </div>
+
+                <div class="space-y-4 mb-8">
+                    <div>
+                        <label class="block text-left font-bold mb-1 ml-1">Student Name:</label>
+                        <input type="text" id="studentNameInput" placeholder="Enter your full name" class="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-900 focus:outline-none text-lg font-serif">
+                    </div>
+                    <div>
+                        <label class="block text-left font-bold mb-1 ml-1">Student Number:</label>
+                        <input type="text" id="studentNumInput" placeholder="Enter student ID" class="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-900 focus:outline-none text-lg font-serif">
+                    </div>
+                </div>
+
+                <button onclick="startExam()" class="w-full md:w-auto bg-blue-900 hover:bg-blue-800 text-white text-xl font-bold py-4 px-10 rounded shadow-lg transition transform hover:-translate-y-1">
+                    Start Examination
+                </button>
+            </div>
+        </div>
+
+        <!-- EXAM SCREEN -->
+        <div id="examScreen" class="hidden">
+            <!-- Sticky Header -->
+            <div class="timer-sticky shadow-md py-3 px-4 md:px-8 flex justify-between items-center mb-8">
+                <div>
+                    <h1 class="text-xl font-bold text-blue-900 hidden md:block">Atmosphere: Part 1</h1>
+                    <p class="text-sm text-gray-600" id="displayStudentName"></p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center bg-red-50 border border-red-200 px-4 py-2 rounded text-red-700 font-bold text-xl font-mono" id="timerContainer">
+                        <i class="fas fa-clock mr-2"></i>
+                        <span id="timerDisplay">40:00</span>
+                    </div>
+                    <button type="button" onclick="showSubmitModal()" class="bg-green-700 hover:bg-green-600 text-white font-bold py-2 px-4 rounded text-sm uppercase tracking-wider shadow transition">
+                        Submit Paper
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-4 md:px-8">
+                <!-- Section 1 -->
+                <div class="bg-white p-8 rounded-lg paper-shadow mb-8 border-t-4 border-blue-900">
+                    <h2 class="text-2xl font-bold mb-2 border-b-2 border-gray-200 pb-2">SECTION 1: MULTIPLE CHOICE QUESTIONS</h2>
+                    <p class="italic text-gray-600 mb-6">Instructions: Choose the best answer for each question. (25 Marks)</p>
+                    <div id="mcqContainer" class="space-y-6"></div>
+                </div>
+
+                <!-- Section 2 -->
+                <div class="bg-white p-8 rounded-lg paper-shadow mb-8 border-t-4 border-blue-900">
+                    <h2 class="text-2xl font-bold mb-2 border-b-2 border-gray-200 pb-2">SECTION 2: OPEN-ENDED QUESTIONS</h2>
+                    <p class="italic text-gray-600 mb-6">Instructions: Answer concisely. Use provided data. (30 Marks)</p>
+                    <div id="openEndedContainer" class="space-y-8"></div>
+                </div>
+
+                <div class="text-center pb-12">
+                    <p class="mb-4 text-gray-600 italic">Double check your answers before submitting.</p>
+                    <button type="button" onclick="showSubmitModal()" class="bg-blue-900 hover:bg-blue-800 text-white text-xl font-bold py-4 px-12 rounded shadow-lg transition hover:scale-105">
+                        Submit Assessment
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS SCREEN -->
+        <div id="resultsScreen" class="hidden px-4 py-8">
+            <div class="max-w-4xl mx-auto">
+                <!-- Header Card -->
+                <div class="bg-white p-8 rounded-lg paper-shadow mb-6 border-t-8 border-green-700">
+                    <div class="flex flex-col md:flex-row justify-between items-center border-b border-gray-200 pb-6 mb-6">
+                        <div>
+                            <h1 class="text-3xl font-bold text-gray-800 mb-2">Grading Report</h1>
+                            <p class="text-gray-600">Student: <span id="reportStudentName" class="font-bold"></span></p>
+                            <p class="text-gray-600">Date: <span id="reportDate"></span></p>
+                        </div>
+                        <div class="text-center mt-4 md:mt-0 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <p class="text-sm text-gray-500 uppercase tracking-wide">Total Score</p>
+                            <div class="text-5xl font-bold text-blue-900" id="totalScoreDisplay">00/55</div>
+                            <div class="text-lg font-bold text-gray-600 mt-1" id="percentageDisplay">0%</div>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-green-50 p-4 rounded border border-green-200">
+                            <h3 class="font-bold text-green-800 mb-2"><i class="fas fa-check-circle mr-2"></i>Key Strengths</h3>
+                            <ul id="strengthsList" class="list-disc pl-5 text-sm text-gray-700 space-y-1"></ul>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded border border-red-200">
+                            <h3 class="font-bold text-red-800 mb-2"><i class="fas fa-exclamation-circle mr-2"></i>Areas for Improvement</h3>
+                            <ul id="weaknessesList" class="list-disc pl-5 text-sm text-gray-700 space-y-1"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Prep Plan -->
+                    <div class="bg-blue-50 p-6 rounded border border-blue-200 mb-6">
+                        <h3 class="font-bold text-blue-900 mb-2"><i class="fas fa-clipboard-list mr-2"></i>Personalized Prep Plan</h3>
+                        <p id="prepPlanText" class="text-gray-800 leading-relaxed"></p>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <button onclick="downloadReport()" class="flex-1 bg-gray-800 hover:bg-gray-700 text-white py-3 px-4 rounded font-bold shadow flex justify-center items-center transition">
+                            <i class="fas fa-download mr-2"></i> Download Full Report & Key
+                        </button>
+                        <button onclick="window.print()" class="flex-1 bg-white hover:bg-gray-50 text-gray-800 border-2 border-gray-300 py-3 px-4 rounded font-bold shadow flex justify-center items-center transition">
+                            <i class="fas fa-print mr-2"></i> Print Report
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Answer Key Review -->
+                <div class="bg-white p-8 rounded-lg paper-shadow">
+                    <h2 class="text-2xl font-bold mb-6 border-b-2 border-gray-200 pb-2">Detailed Answer Key & Explanations</h2>
+                    <div id="reviewContainer" class="space-y-8"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DATA & LOGIC -->
+    <script>
+        // --- DATA OBJECTS ---
+
+        // Shared Tables for Injection
+        const tableTempAlt = `
+            <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <tr><th>Altitude (km)</th><th>Temperature (°C)</th></tr>
+                <tr><td>0</td><td>15</td></tr>
+                <tr><td>10</td><td>-50</td></tr>
+                <tr><td>20</td><td>-55</td></tr>
+                <tr><td>30</td><td>-45</td></tr>
+                <tr><td>40</td><td>-20</td></tr>
+                <tr><td>50</td><td>0</td></tr>
+            </table>
+            </div>`;
+
+        const tableGas = `
+            <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <tr><th>Gas</th><th>Percentage</th></tr>
+                <tr><td>Nitrogen</td><td>78%</td></tr>
+                <tr><td>Oxygen</td><td>20.9%</td></tr>
+                <tr><td>Argon</td><td>0.80%</td></tr>
+                <tr><td>Others</td><td>0.17%</td></tr>
+            </table>
+            </div>`;
+
+        const tableParticles = `
+            <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <tr><th>Particle</th><th>Diameter (µm)</th></tr>
+                <tr><td>PM2.5</td><td>2.5</td></tr>
+                <tr><td>Human hair</td><td>70</td></tr>
+                <tr><td>Grain of sand</td><td>500</td></tr>
+                <tr><td>Dust mite</td><td>300</td></tr>
+            </table>
+            </div>`;
+
+        const tableBenefits = `
+            <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <tr><th>Layer</th><th>Key Benefit</th></tr>
+                <tr><td>Troposphere</td><td>Weather, breathable air</td></tr>
+                <tr><td>Stratosphere</td><td>UV protection</td></tr>
+                <tr><td>Mesosphere</td><td>Meteoroid burning</td></tr>
+                <tr><td>Thermosphere</td><td>Aurora, radio reflection</td></tr>
+                <tr><td>Exosphere</td><td>Satellite communication</td></tr>
+            </table>
+            </div>`;
+
+        const mcqs = [
+            { id: 1, q: "Which gas makes up approximately 78% of Earth's dry atmosphere?", options: ["Oxygen", "Nitrogen", "Argon", "Carbon dioxide"], answer: 1, topic: "Composition", hint: "Think about which gas is most abundant.", exp: "Nitrogen constitutes 78% of the dry atmosphere, followed by Oxygen at 21%." },
+            { id: 2, q: "The ozone layer that protects us from harmful UV radiation is located in which atmospheric layer?", options: ["Troposphere", "Stratosphere", "Mesosphere", "Thermosphere"], answer: 1, topic: "Layers", hint: "Consider where temperature increases due to UV absorption.", exp: "The Stratosphere contains the ozone layer." },
+            { id: 3, q: "If a human hair has a diameter of 70 micrometers, how many times larger is it than a PM2.5 particle?", options: ["7 times", "28 times", "30 times", "50 times"], answer: 1, topic: "Pollution Math", hint: "Divide 70 by 2.5", exp: "70 / 2.5 = 28. Human hair is 28 times larger." },
+            { id: 4, q: "Which layer of the atmosphere has the lowest recorded temperature of approximately -90°C?", options: ["Troposphere", "Stratosphere", "Mesosphere", "Thermosphere"], answer: 2, topic: "Layers", hint: "Known as the 'coldest layer'.", exp: "The Mesosphere drops to -90°C." },
+            { id: 5, q: "The process by which water moves through plants and evaporates from leaves is called:", options: ["Evaporation", "Condensation", "Transpiration", "Precipitation"], answer: 2, topic: "Water Cycle", hint: "Plants 'breathe out' water.", exp: "Transpiration is the evaporation of water from plant leaves." },
+            { id: 6, q: "An airplane flying at 35,000 feet (approximately 10.7 km) is traveling in which atmospheric layer?", options: ["Troposphere", "Stratosphere", "Mesosphere", "Thermosphere"], answer: 1, topic: "Layers", hint: "Troposphere ends around 10 km.", exp: "10.7km enters the lower Stratosphere." },
+            { id: 7, q: "Most meteoroids burn up in which layer before reaching Earth's surface?", options: ["Troposphere", "Stratosphere", "Mesosphere", "Exosphere"], answer: 2, topic: "Protection", hint: "Friction is strong enough here.", exp: "The Mesosphere causes friction that burns up meteors." },
+            { id: 8, q: "Water vapor is MOST abundant at what altitude range?", options: ["0-1 km", "2-3 km", "5-6 km", "8-10 km"], answer: 0, topic: "Composition", hint: "Water vapor is heavy.", exp: "Water vapor stays near the surface, mostly 0-1 km." },
+            { id: 9, q: "The ionosphere, which reflects radio waves and creates auroras, is part of which layer?", options: ["Stratosphere", "Mesosphere", "Thermosphere", "Exosphere"], answer: 2, topic: "Layers", hint: "Temps up to 2,000°C.", exp: "The Ionosphere overlaps the Thermosphere." },
+            { id: 10, q: "What percentage of the atmosphere's gases is contained in the troposphere?", options: ["25%", "50%", "75%", "90%"], answer: 2, topic: "Composition", hint: "Holds most of the 'weight'.", exp: "75% of atmospheric mass is in the Troposphere." },
+            { id: 11, q: "The temperature in the thermosphere can reach approximately:", options: ["200°C", "500°C", "1,000°C", "2,000°C"], answer: 3, topic: "Layers", hint: "Extreme heating from solar radiation.", exp: "Solar radiation heats the Thermosphere up to 2,000°C." },
+            { id: 12, q: "Which component of the atmosphere acts as condensation nuclei for water vapor to form clouds?", options: ["Oxygen molecules", "Nitrogen molecules", "Particulate matter", "Ozone"], answer: 2, topic: "Cloud Formation", hint: "Tiny solid particles.", exp: "Particulate matter (dust, salt) acts as nuclei." },
+            { id: 13, q: "Satellites orbit Earth in which atmospheric layer?", options: ["Mesosphere", "Thermosphere", "Exosphere", "Stratosphere"], answer: 2, topic: "Layers", hint: "Minimal atmospheric drag.", exp: "Satellites orbit in the Exosphere." },
+            { id: 14, q: "A scientist measures air temperature at 20 km (-55°C) and at 50 km (0°C). What is the average rate of change?", options: ["1.5°C/km", "1.8°C/km", "2.1°C/km", "2.5°C/km"], answer: 1, topic: "Calculation", hint: "Total temp change / altitude difference.", exp: "55°C / 30km = 1.83°C/km." },
+            { id: 15, q: "What is the combined percentage of nitrogen and oxygen in dry air?", options: ["88.9%", "95.9%", "98.9%", "99.9%"], answer: 3, topic: "Composition", hint: "78% + 21%.", exp: "78% + 20.9% + 0.9% = approx 99.9%." },
+            { id: 16, q: "At what altitude range does temperature begin to increase again after decreasing?", table: tableTempAlt, options: ["10-20 km", "20-30 km", "30-40 km", "40-50 km"], answer: 1, topic: "Data Analysis", hint: "Look for where negative temperatures become 'less negative'.", exp: "At 20km (-55) to 30km (-45), temp rises." },
+            { id: 17, q: "If troposphere has 75% gases in 10 km, what is the approximate percentage per km?", options: ["7.5%", "10%", "15%", "Cannot be determined"], answer: 0, topic: "Math", hint: "75 / 10.", exp: "75% / 10km = 7.5% per km." },
+            { id: 18, q: "Meteoroid enters at 80 km, burns up at 50 km. Speed 2 km/s. How many seconds?", options: ["10 seconds", "15 seconds", "20 seconds", "25 seconds"], answer: 1, topic: "Physics Math", hint: "Distance / Speed.", exp: "30km / 2km/s = 15s." },
+            { id: 19, q: "Which location needs immediate intervention based on PM2.5 (Safe < 25)? Factory: 45, School: 15...", options: ["School", "Factory", "Park", "Home"], answer: 1, topic: "Data Analysis", hint: "Find value > 25.", exp: "Factory (45) exceeds safe limit." },
+            { id: 20, q: "In which layer would you find the GREATEST temperature variation between day and night?", options: ["Troposphere", "Stratosphere", "Thermosphere", "Mesosphere"], answer: 2, topic: "Layers", hint: "Direct solar radiation.", exp: "Thermosphere has the most extreme changes." },
+            { id: 21, q: "Ozone absorbs 97% of UV. If 1000 rays hit, how many reach troposphere?", options: ["30", "70", "970", "1000"], answer: 0, topic: "Math", hint: "3% of 1000.", exp: "100% - 97% = 3%. 0.03 * 1000 = 30." },
+            { id: 22, q: "If water vapor drops from 100% (2km) to 30% (5km), what happens to rainfall frequency climbing a mountain?", options: ["Increases", "Decreases", "Stays the same", "First increases then decreases"], answer: 1, topic: "Application", hint: "Less vapor = less rain.", exp: "Decreases due to less raw material for rain." },
+            { id: 23, q: "Exosphere is 9500km thick (500 to 10000). What % is the first 500km of that thickness?", options: ["5%", "5.3%", "10%", "50%"], answer: 1, topic: "Math", hint: "500 / 9500.", exp: "500 / 9500 = 5.3%." },
+            { id: 24, q: "Slope is steepest between 0-10 km on Temp/Alt graph. What does this indicate?", options: ["Troposphere has rapid temperature change", "Stratosphere is very thin", "Mesosphere is coldest", "Thermosphere is hottest"], answer: 0, topic: "Graph Reading", hint: "Steep slope = rapid change.", exp: "Indicates rapid lapse rate in Troposphere." },
+            { id: 25, q: "Argon (0.80%) vs Others (0.17%). How many times more abundant is Argon?", options: ["2.7 times", "4.7 times", "5.8 times", "8.0 times"], answer: 1, topic: "Math", hint: "0.80 / 0.17.", exp: "0.80 / 0.17 = 4.7 times." }
+        ];
+
+        const openEnded = [
+            { id: 1, q: "Calculate liters of oxygen in 50L of dry air.", table: tableGas, keywords: ["10.45", "10.5"], marks: 3, logic: "match_one", hint: "50 * 0.209", exp: "50 * 0.209 = 10.45 Liters." },
+            { id: 2, q: "Based on the table, at what altitude (km) does temperature stop decreasing and start increasing?", table: tableTempAlt, keywords: ["20"], marks: 3, logic: "match_one", hint: "Lowest temperature point.", exp: "At 20 km, the trend reverses." },
+            { id: 3, q: "Ocean evap = 450, Transpiration = 50. Total = 500. What percentage is transpiration?", keywords: ["10", "10%"], marks: 3, logic: "match_one", hint: "50 / 500", exp: "50 / 500 = 10%." },
+            { id: 4, q: "List particles smallest to largest.", table: tableParticles, keywords: ["pm2.5", "hair", "mite", "sand"], marks: 3, logic: "match_all", hint: "2.5 -> 70 -> 300 -> 500", exp: "PM2.5, Hair, Mite, Sand." },
+            { id: 5, q: "Distance 150 million km. Speed 400 km/s. Time to reach thermosphere?", keywords: ["375000", "3.75"], marks: 3, logic: "match_one", hint: "150,000,000 / 400", exp: "375,000 seconds." },
+            { id: 6, q: "Troposphere (10km) has 75% gas. Exosphere (9500km) has ~0%. What does this tell you about density?", keywords: ["decrease", "drop", "less", "low", "gravity"], marks: 3, logic: "match_one", hint: "Density vs Altitude.", exp: "Density decreases with altitude due to gravity." },
+            { id: 7, q: "Surface 20°C. Drops 6.5°C/km. Temp at 8 km?", keywords: ["-32", "32"], marks: 3, logic: "match_one", hint: "20 - (6.5 * 8)", exp: "-32°C." },
+            { id: 8, q: "Temp -55°C at 20km to 0°C at 50km. Average increase per km?", keywords: ["1.8", "1.83"], marks: 3, logic: "match_one", hint: "55 / 30", exp: "1.83°C/km." },
+            { id: 9, q: "Which TWO layers provide MOST direct protection?", table: tableBenefits, keywords: ["stratosphere", "mesosphere", "troposphere"], marks: 3, logic: "count_matches", hint: "UV and Meteors.", exp: "Stratosphere (UV) and Mesosphere (Meteors)." },
+            { id: 10, q: "Water vapor: 80% at 2km, 30% at 5km. Rate of decrease per km?", keywords: ["16.6", "16.7", "17", "50/3"], marks: 3, logic: "match_one", hint: "(80-30) / 3", exp: "16.6% per km." }
+        ];
+
+        let timeLeft = 40 * 60; // 40 minutes in seconds
+        let timerInterval;
+        let studentName = "";
+        let studentNum = "";
+        // Initialize empty strings for Open questions to avoid 'undefined'
+        let userAnswers = { mcq: {}, open: {} };
+
+        // --- APP LOGIC ---
+
+        function startExam() {
+            const nameInput = document.getElementById('studentNameInput').value;
+            const numInput = document.getElementById('studentNumInput').value;
+
+            // DOM-based Validation (Replaces Alert)
+            if (!nameInput.trim()) {
+                const errorDiv = document.getElementById('validationError');
+                errorDiv.classList.remove('hidden');
+                errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            studentName = nameInput;
+            studentNum = numInput;
+            document.getElementById('displayStudentName').innerText = `${studentName} (${studentNum})`;
+            
+            // Switch Screens
+            document.getElementById('introScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('hidden');
+
+            renderQuestions();
+            startTimer();
+        }
+
+        function renderQuestions() {
+            // MCQ Render
+            const mcqContainer = document.getElementById('mcqContainer');
+            mcqs.forEach((q, index) => {
+                const html = `
+                    <div class="question-box p-4 border border-gray-200 rounded border-l-4 border-l-blue-900">
+                        <p class="font-bold text-lg mb-3"><span class="text-blue-900 mr-2">${index + 1}.</span> ${q.q}</p>
+                        ${q.table ? q.table : ''}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pl-2 md:pl-6">
+                            ${q.options.map((opt, i) => `
+                                <label class="flex items-center space-x-3 cursor-pointer p-2 hover:bg-blue-50 rounded border border-transparent hover:border-blue-100">
+                                    <input type="radio" name="mcq_${q.id}" value="${i}" onchange="saveAnswer('mcq', ${q.id}, ${i})">
+                                    <span class="text-lg">${String.fromCharCode(65+i)}) ${opt}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                mcqContainer.innerHTML += html;
+            });
+
+            // Open Ended Render
+            const openContainer = document.getElementById('openEndedContainer');
+            openEnded.forEach((q, index) => {
+                const html = `
+                    <div class="question-box p-4 border border-gray-200 rounded border-l-4 border-l-blue-900 mb-6">
+                        <p class="font-bold text-lg mb-3"><span class="text-blue-900 mr-2">${index + 1}.</span> ${q.q}</p>
+                        ${q.table ? q.table : ''}
+                        <textarea 
+                            class="w-full p-3 border-2 border-gray-300 rounded focus:border-blue-900 focus:outline-none font-serif text-lg bg-gray-50 focus:bg-white transition" 
+                            rows="3" 
+                            placeholder="Type your answer here..."
+                            oninput="saveAnswer('open', ${q.id}, this.value)"></textarea>
+                    </div>
+                `;
+                openContainer.innerHTML += html;
+            });
+        }
+
+        function saveAnswer(type, id, value) {
+            userAnswers[type][id] = value;
+        }
+
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    finalizeSubmission(); // Auto submit
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            const display = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            document.getElementById('timerDisplay').innerText = display;
+            
+            if (timeLeft < 300) { 
+                document.getElementById('timerContainer').classList.remove('bg-red-50', 'text-red-700');
+                document.getElementById('timerContainer').classList.add('bg-red-600', 'text-white', 'animate-pulse');
+            }
+        }
+
+        // Show the Modal (Replaces Confirm)
+        function showSubmitModal() {
+            document.getElementById('submitModal').classList.remove('hidden');
+        }
+
+        // Close the Modal
+        function closeSubmitModal() {
+            document.getElementById('submitModal').classList.add('hidden');
+        }
+
+        // Actually submit the exam
+        function finalizeSubmission() {
+            closeSubmitModal();
+            clearInterval(timerInterval);
+            
+            try {
+                calculateResults();
+                document.getElementById('examScreen').classList.add('hidden');
+                document.getElementById('resultsScreen').classList.remove('hidden');
+                window.scrollTo(0,0);
+            } catch (error) {
+                console.error("Submission Error:", error);
+                // Fallback UI error message
+                const examScreen = document.getElementById('examScreen');
+                examScreen.innerHTML = `<div class="p-10 text-center text-red-600 font-bold">An error occurred during grading. Please contact the administrator.</div>`;
+            }
+        }
+
+        function calculateResults() {
+            let score = 0;
+            let maxScore = 55; 
+            let strengths = new Set();
+            let weaknesses = new Set();
+
+            // --- Grade MCQs ---
+            let mcqReviewHtml = "";
+            mcqs.forEach((q, idx) => {
+                const userVal = userAnswers.mcq[q.id];
+                const isCorrect = userVal !== undefined && parseInt(userVal) === q.answer;
+                
+                if (isCorrect) {
+                    score += 1;
+                    strengths.add(q.topic);
+                } else {
+                    weaknesses.add(q.topic);
+                }
+
+                mcqReviewHtml += generateReviewItem(
+                    `MCQ ${idx+1}: ${q.q}`,
+                    userVal !== undefined ? q.options[userVal] : "Not Answered",
+                    q.options[q.answer],
+                    isCorrect,
+                    q.exp,
+                    q.hint
+                );
+            });
+
+            // --- Grade Open Ended (Strict) ---
+            let openReviewHtml = "";
+            openEnded.forEach((q, idx) => {
+                const rawUserText = userAnswers.open[q.id] || "";
+                const userText = rawUserText.toLowerCase().trim();
+                let points = 0;
+                let matched = false;
+                let matchDetails = "Keywords not found";
+
+                if (userText.length === 0) {
+                    // 0 marks if empty
+                    matched = false;
+                } 
+                else if (q.logic === "match_all") {
+                    // Require ALL keywords to be present
+                    const allFound = q.keywords.every(k => userText.includes(k.toLowerCase()));
+                    if (allFound) {
+                        points = q.marks;
+                        matched = true;
+                        matchDetails = "All terms found";
+                    } else {
+                        matchDetails = `Missing some required terms: ${q.keywords.join(", ")}`;
+                    }
+                }
+                else if (q.logic === "count_matches") {
+                    // 1.5 marks per keyword found (capped at 3)
+                    let matches = 0;
+                    q.keywords.forEach(k => {
+                        if (userText.includes(k.toLowerCase())) matches++;
+                    });
+                    if (matches >= 2) {
+                        points = 3;
+                        matched = true;
+                    } else if (matches === 1) {
+                        points = 1.5;
+                        matched = false; // Partial
+                    }
+                    matchDetails = `${matches} relevant terms found`;
+                }
+                else {
+                    // Default: Match ANY one keyword (e.g. for numbers)
+                    if (q.keywords.some(k => userText.includes(k.toLowerCase()))) {
+                        points = q.marks;
+                        matched = true;
+                        matchDetails = "Correct value/term found";
+                    }
+                }
+
+                score += points;
+
+                openReviewHtml += generateReviewItem(
+                    `Open Ended ${idx+1}: ${q.q}`,
+                    rawUserText || "Not Answered",
+                    `Required: ${q.keywords.join(" OR ")} (${q.exp})`,
+                    matched,
+                    q.exp,
+                    q.hint
+                );
+            });
+
+            // --- Display Results ---
+            const percent = Math.round((score / maxScore) * 100);
+            document.getElementById('reportStudentName').innerText = studentName;
+            document.getElementById('reportDate').innerText = new Date().toLocaleDateString();
+            document.getElementById('totalScoreDisplay').innerText = `${score}/${maxScore}`;
+            document.getElementById('percentageDisplay').innerText = `${percent}%`;
+
+            // Strengths/Weaknesses
+            const sList = document.getElementById('strengthsList');
+            const wList = document.getElementById('weaknessesList');
+            
+            // Clear lists first!
+            sList.innerHTML = "";
+            wList.innerHTML = "";
+
+            if (strengths.size > 0) strengths.forEach(s => sList.innerHTML += `<li>${s}</li>`);
+            else sList.innerHTML = "<li>Review Core Concepts</li>";
+            
+            if (weaknesses.size > 0) weaknesses.forEach(w => wList.innerHTML += `<li>${w}</li>`);
+            else wList.innerHTML = "<li>Outstanding Performance!</li>";
+
+            // Prep Plan
+            let plan = "";
+            if (percent > 90) plan = "Outstanding mastery! You have demonstrated excellent knowledge of atmospheric science. Focus on advanced applications of meteorology for your next challenge.";
+            else if (percent > 75) plan = "Solid performance. You understand the main concepts well. Review the 'Areas for Improvement' above to close small gaps in understanding.";
+            else if (percent > 50) plan = "Good effort. You have grasped the basics, but some specific details (like specific altitudes or definitions) need review. Read the explanations below carefully.";
+            else plan = "Needs Improvement. It seems you struggled with several core concepts. Please schedule a 1-on-1 with your teacher and review the full course notes.";
+            document.getElementById('prepPlanText').innerText = plan;
+
+            // Render Review
+            document.getElementById('reviewContainer').innerHTML = mcqReviewHtml + "<div class='bg-blue-900 h-1 w-full my-8 rounded'></div>" + openReviewHtml;
+        }
+
+        function generateReviewItem(qText, userAns, correctAns, isCorrect, exp, hint) {
+            const colorClass = isCorrect ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200";
+            const icon = isCorrect ? '<i class="fas fa-check text-green-700 text-xl"></i>' : '<i class="fas fa-times text-red-700 text-xl"></i>';
+            const statusText = isCorrect ? "Correct" : "Incorrect";
+
+            return `
+                <div class="p-5 rounded-lg border-l-8 ${colorClass} mb-6 shadow-sm bg-white">
+                    <div class="flex justify-between items-start mb-3">
+                        <p class="font-bold text-gray-800 w-5/6 text-lg">${qText}</p>
+                        <div class="flex items-center gap-2">${icon}</div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-4 bg-white/50 p-2 rounded">
+                        <div class="p-2 rounded bg-gray-50 border border-gray-100">
+                            <span class="block text-xs font-bold text-gray-500 uppercase">Your Answer</span>
+                            <span class="text-gray-900 font-medium">${userAns}</span>
+                        </div>
+                        <div class="p-2 rounded bg-blue-50 border border-blue-100">
+                            <span class="block text-xs font-bold text-blue-500 uppercase">Correct Answer / Keywords</span>
+                            <span class="text-blue-900 font-medium">${correctAns}</span>
+                        </div>
+                    </div>
+
+                    <div class="text-sm space-y-2 border-t border-gray-200 pt-3">
+                        <p class="text-gray-700"><strong class="text-yellow-600"><i class="fas fa-lightbulb"></i> Guided Hint:</strong> ${hint}</p>
+                        <p class="text-gray-700"><strong class="text-blue-600"><i class="fas fa-info-circle"></i> Explanation:</strong> ${exp}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function downloadReport() {
+            const sName = document.getElementById('reportStudentName').innerText;
+            const score = document.getElementById('totalScoreDisplay').innerText;
+            
+            // Re-generate plain text lists
+            let sText = "";
+            document.querySelectorAll('#strengthsList li').forEach(li => sText += "- " + li.innerText + "\n");
+            let wText = "";
+            document.querySelectorAll('#weaknessesList li').forEach(li => wText += "- " + li.innerText + "\n");
+
+            const content = `
+GRADE 7 SCIENCE: ATMOSPHERE REPORT
+----------------------------------------
+Student: ${sName}
+Date: ${new Date().toLocaleDateString()}
+Final Score: ${score}
+
+----------------------------------------
+PERFORMANCE SUMMARY
+----------------------------------------
+STRENGTHS:
+${sText}
+AREAS FOR IMPROVEMENT:
+${wText}
+PREP PLAN:
+${document.getElementById('prepPlanText').innerText}
+
+----------------------------------------
+ANSWER KEY SUMMARY
+----------------------------------------
+(Please refer to the interactive dashboard for full details)
+
+MCQ KEY:
+1. B (Nitrogen)
+2. B (Stratosphere)
+3. B (28 times)
+4. C (Mesosphere)
+5. C (Transpiration)
+6. B (Stratosphere)
+7. C (Mesosphere)
+8. A (0-1 km)
+9. C (Thermosphere)
+10. C (75%)
+11. D (2,000C)
+12. C (Particulate Matter)
+13. C (Exosphere)
+14. B (1.8C/km)
+15. D (99.9%)
+16. B (20-30 km)
+17. A (7.5%)
+18. B (15 seconds)
+19. B (Factory)
+20. C (Thermosphere)
+21. A (30 rays)
+22. B (Decreases)
+23. B (5.3%)
+24. A (Rapid change)
+25. B (4.7 times)
+
+OPEN ENDED (KEYWORDS):
+1. 10.45 or 10.5
+2. 20
+3. 10 or 10%
+4. PM2.5, Hair, Mite, Sand (All required)
+5. 375000 or 3.75
+6. Decrease/Drop/Gravity
+7. -32
+8. 1.83
+9. Stratosphere AND Mesosphere
+10. 16.6 or 16.7
+            `;
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Exam_Report_${sName.replace(/\s+/g, '_')}.txt`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
